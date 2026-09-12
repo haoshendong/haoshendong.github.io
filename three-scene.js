@@ -1,0 +1,13 @@
+import * as THREE from 'https://unpkg.com/three@0.179.1/build/three.module.js';
+import { GLTFLoader } from 'https://unpkg.com/three@0.179.1/examples/jsm/loaders/GLTFLoader.js';
+const canvas=document.querySelector('#space-scene'); if(!canvas) throw new Error('scene canvas missing');
+const host=canvas.parentElement; const renderer=new THREE.WebGLRenderer({canvas,alpha:true,antialias:true,powerPreference:'high-performance'}); renderer.setPixelRatio(Math.min(devicePixelRatio,1.5)); renderer.outputColorSpace=THREE.SRGBColorSpace;
+const scene=new THREE.Scene(); const camera=new THREE.PerspectiveCamera(28,1,.1,100); camera.position.set(0,0,7); const root=new THREE.Group(); scene.add(root);
+scene.add(new THREE.AmbientLight(0x88949a,.7)); const key=new THREE.DirectionalLight(0xe7ecec,3.2); key.position.set(-4,3,4); scene.add(key); const rim=new THREE.DirectionalLight(0x718086,1.2); rim.position.set(4,-1,-3); scene.add(rim);
+const earthTexture=new THREE.TextureLoader().load('./textures/earth-daymap-2k.jpg'); earthTexture.colorSpace=THREE.SRGBColorSpace;
+const earth=new THREE.Mesh(new THREE.SphereGeometry(1.55,96,64),new THREE.MeshStandardMaterial({map:earthTexture,color:0xb8c5c6,roughness:.76,metalness:.08})); earth.rotation.z=-.35; root.add(earth);
+const glow=new THREE.Mesh(new THREE.SphereGeometry(1.62,64,48),new THREE.MeshBasicMaterial({color:0xd5e2e3,transparent:true,opacity:.09,side:THREE.BackSide})); root.add(glow);
+const orbit=new THREE.Mesh(new THREE.TorusGeometry(2.45,.006,8,160),new THREE.MeshBasicMaterial({color:0xd7dede,transparent:true,opacity:.42})); orbit.rotation.set(.55,-.2,.25); root.add(orbit);
+const loader=new GLTFLoader(); loader.load('./models/acrimsat.glb',g=>{const sat=g.scene; sat.scale.setScalar(.34); sat.position.set(1.75,.85,.1); sat.rotation.set(.2,-.7,.4); sat.traverse(o=>{if(o.isMesh){o.castShadow=false;o.material=Array.isArray(o.material)?o.material.map(m=>m.clone()):o.material.clone();}}); root.add(sat);},undefined,()=>{});
+function resize(){const r=host.getBoundingClientRect(); renderer.setSize(r.width,r.height,false); camera.aspect=r.width/r.height; camera.updateProjectionMatrix()} addEventListener('resize',resize); resize();
+const reduce=matchMedia('(prefers-reduced-motion: reduce)'); let t=0; function frame(){t+=.002; if(!reduce.matches){root.rotation.y=t;earth.rotation.y+=.0015} renderer.render(scene,camera);requestAnimationFrame(frame)} frame();
